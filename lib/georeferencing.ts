@@ -221,8 +221,13 @@ export function buildGeoJson(
   };
 }
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
 function escapeCsvCell(value: string | number): string {
-  const str = String(value);
+  let str = String(value);
+  if (typeof value === "string" && CSV_FORMULA_PREFIX_RE.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
