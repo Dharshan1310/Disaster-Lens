@@ -20,6 +20,7 @@ import type {
   AssessmentResult,
   CriticalFacility,
   DamageLevel,
+  MultiTemporalChangeReport,
   ObjectClass,
   PriorityZone,
   RoadSegment,
@@ -101,6 +102,13 @@ interface GeminiAssessmentPayload {
     };
     rationale?: string;
   }>;
+  multiTemporalChange?: {
+    hasComparison?: boolean;
+    summary?: string;
+    newlyFloodedZones?: string[];
+    structuralChanges?: string[];
+    newlyBlockedRoads?: string[];
+  };
 }
 
 const ASSESSMENT_RESPONSE_SCHEMA = {
@@ -242,6 +250,25 @@ const ASSESSMENT_RESPONSE_SCHEMA = {
           "dispatchPlan",
           "rationale",
         ],
+      },
+    },
+    multiTemporalChange: {
+      type: Type.OBJECT,
+      properties: {
+        hasComparison: { type: Type.BOOLEAN },
+        summary: { type: Type.STRING },
+        newlyFloodedZones: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        structuralChanges: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        newlyBlockedRoads: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
       },
     },
   },
@@ -573,7 +600,17 @@ export async function POST(request: Request) {
   const primaryFile = primaryEntry instanceof File && primaryEntry.size > 0 ? primaryEntry : null;
   const beforeFile = beforeEntry instanceof File && beforeEntry.size > 0 ? beforeEntry : null;
 
-  if (primaryFile) {
+  if (!primaryFile) {
+    return NextResponse.json(
+      {
+        error:
+          "A primary disaster image or extracted video frame is required for live multimodal assessment.",
+      },
+      { status: 400 }
+    );
+  }
+
+  {
     const check = validateUploadFile({
       type: primaryFile.type,
       size: primaryFile.size,
@@ -699,6 +736,25 @@ export async function POST(request: Request) {
     telemetry
   );
 
+  const rawMt = geminiPayload.multiTemporalChange;
+  const multiTemporalChange: MultiTemporalChangeReport | undefined = beforeFile
+    ? {
+        hasComparison: true,
+        summary:
+          sanitizeString(rawMt?.summary, 400) ||
+          "Pre-disaster vs. post-disaster multi-temporal comparison completed.",
+        newlyFloodedZones: Array.isArray(rawMt?.newlyFloodedZones)
+          ? rawMt.newlyFloodedZones.map((s) => sanitizeString(s, 180)).filter(Boolean)
+          : [],
+        structuralChanges: Array.isArray(rawMt?.structuralChanges)
+          ? rawMt.structuralChanges.map((s) => sanitizeString(s, 180)).filter(Boolean)
+          : [],
+        newlyBlockedRoads: Array.isArray(rawMt?.newlyBlockedRoads)
+          ? rawMt.newlyBlockedRoads.map((s) => sanitizeString(s, 180)).filter(Boolean)
+          : [],
+      }
+    : undefined;
+
   const result: AssessmentResult = {
     missionId,
     regionLabel: profile.regionLabel,
@@ -714,6 +770,7 @@ export async function POST(request: Request) {
     roads,
     agents,
     priorityZones,
+    multiTemporalChange,
     geoJsonFeatureCollection: buildGeoJson(
       georeferenced.objects,
       missionId,

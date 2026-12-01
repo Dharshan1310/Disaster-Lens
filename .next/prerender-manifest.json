@@ -1,6 +1,30 @@
 {
   "version": 4,
   "routes": {
+    "/": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/",
+      "dataRoute": "/index.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/_not-found": {
       "initialStatus": 404,
       "experimentalBypassFor": [
@@ -25,37 +49,13 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
-    },
-    "/": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/",
-      "dataRoute": "/index.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "113cb87f4ba9d70149b5ddfacefd01c9",
-    "previewModeSigningKey": "4d9053813aab72c9ac6e394b9b684c0bd9d609923941bb3131a1178fb766865c",
-    "previewModeEncryptionKey": "ba64522fc075969970094f3c8c80e5b93a2d39750acd0d5a6631e71cc41dec10"
+    "previewModeId": "9da2ee91c2a6ba976e31ffa51ae2e0ca",
+    "previewModeSigningKey": "9045a1f7cba5892cc01d59e6db2c573b65ca1f2a7980db536d3199abbc5eb38b",
+    "previewModeEncryptionKey": "ba46000c60d391e61c34b02d601cdf4c516143d1166ad3ba7b9a355ed9e4a1f3"
   }
 }

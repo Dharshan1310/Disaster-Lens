@@ -135,6 +135,14 @@ export interface GeoJsonFeatureCollection {
   features: GeoJsonDetectedFeature[];
 }
 
+export interface MultiTemporalChangeReport {
+  hasComparison: boolean;
+  summary: string;
+  newlyFloodedZones: string[];
+  structuralChanges: string[];
+  newlyBlockedRoads: string[];
+}
+
 export interface AssessmentResult {
   missionId: string;
   regionLabel: string;
@@ -148,6 +156,7 @@ export interface AssessmentResult {
   roads: RoadSegment[];
   agents: AgentStepReport[];
   priorityZones: PriorityZone[];
+  multiTemporalChange?: MultiTemporalChangeReport;
   geoJsonFeatureCollection: GeoJsonFeatureCollection;
   csvContent: string;
 }

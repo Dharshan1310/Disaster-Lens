@@ -64,19 +64,13 @@ export function DisasterDashboard() {
   const [activeTab, setActiveTab] = useState<DeliverableTabId>("map");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>(
-    "Ready. Choose a Tamil Nadu location or click the map, review the aerial frame, and click Analyze Disaster & Plan Rescue."
+    "Ready. Select a Tamil Nadu location, upload a UAV/Satellite photo or video, and click Run Live Multi-Agent Assessment."
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [assessment, setAssessment] = useState<AssessmentResult | null>(null);
 
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const activePreset =
-    REGION_PRESETS.find((p) => p.id === telemetry.regionId) ?? initialPreset;
-  const effectivePreviewUrl =
-    primaryMedia?.previewUrl ?? activePreset.sampleImageUrl;
-
-  // Fetch live Open-Meteo weather whenever coordinates change
   useEffect(() => {
     let cancelled = false;
     setWeatherLoading(true);
@@ -144,12 +138,17 @@ export function DisasterDashboard() {
   ) => {
     if (!file) return;
     setErrorMessage(null);
-    setStatusMessage(`Optimizing ${kind} media on client canvas...`);
+    setStatusMessage(
+      file.type.startsWith("video/")
+        ? "Extracting representative video frame for live Gemini analysis..."
+        : `Optimizing ${kind} image on client canvas...`
+    );
 
     try {
       const result = await compressDisasterMedia(file);
       if (kind === "primary") {
         setPrimaryMedia(result);
+        setAssessment(null);
         if (result.width > 0 && result.height > 0) {
           setTelemetry((prev) => ({
             ...prev,
@@ -161,39 +160,40 @@ export function DisasterDashboard() {
         setBeforeMedia(result);
       }
 
-      const ratioNote = result.wasCompressed
+      const ratioNote = result.isVideo
+        ? `extracted ${result.width}x${result.height} frame (${formatBytes(result.compressedBytes)}) from ${result.originalName}`
+        : result.wasCompressed
         ? `compressed ${formatBytes(result.originalBytes)} -> ${formatBytes(result.compressedBytes)}`
         : `${formatBytes(result.originalBytes)} ready`;
+
       setStatusMessage(
         `${kind === "primary" ? "Primary" : "Pre-disaster"} media ready (${ratioNote}).`
       );
-    } catch {
-      setErrorMessage("Failed to process selected media file.");
-      setStatusMessage("Media optimization failed.");
-    }
-  };
-
-  const loadSampleAsFile = async (sampleUrl: string): Promise<File | null> => {
-    try {
-      const res = await fetch(sampleUrl);
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      const rawFile = new File([blob], "tn-aerial-sample.png", {
-        type: blob.type || "image/png",
-      });
-      const compressed = await compressDisasterMedia(rawFile);
-      return compressed.file;
-    } catch {
-      return null;
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to process selected media file.";
+      setErrorMessage(msg);
+      setStatusMessage(msg);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (!primaryMedia) {
+      const msg =
+        "Please upload a UAV, drone, or satellite image or video first before running live assessment.";
+      setErrorMessage(msg);
+      setStatusMessage(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     setStatusMessage(
-      "Running 5-Agent Gemini assessment, Open-Meteo weather fusion & UAV georeferencing..."
+      "Running live 5-Agent Gemini assessment, Open-Meteo weather fusion & UAV georeferencing..."
     );
 
     try {
@@ -204,19 +204,11 @@ export function DisasterDashboard() {
 
       const formData = new FormData();
       formData.append("telemetry", JSON.stringify(payload));
+      formData.append("primaryImage", primaryMedia.file);
+
       if (weather) {
         formData.append("weather", JSON.stringify(weather));
       }
-
-      if (primaryMedia) {
-        formData.append("primaryImage", primaryMedia.file);
-      } else {
-        const sampleFile = await loadSampleAsFile(activePreset.sampleImageUrl);
-        if (sampleFile) {
-          formData.append("primaryImage", sampleFile);
-        }
-      }
-
       if (beforeMedia) {
         formData.append("beforeImage", beforeMedia.file);
       }
@@ -239,7 +231,7 @@ export function DisasterDashboard() {
       setAssessment(result);
       setActiveTab("vision");
       setStatusMessage(
-        `Mission ${result.missionId} completed: ${result.objects.length} detections georeferenced (mean error ${result.meanPositionalErrorMeters.toFixed(2)} m).`
+        `Mission ${result.missionId} completed: ${result.objects.length} live detections georeferenced (mean error ${result.meanPositionalErrorMeters.toFixed(2)} m).`
       );
     } catch (err) {
       const message =
@@ -282,24 +274,28 @@ export function DisasterDashboard() {
                 DisasterAI &mdash; Tamil Nadu Command &amp; Georeferencing
               </h1>
               <p className="text-xs text-slate-300">
-                Agentic UAV + EO/SAR Assessment for TNSDMA, NDRF &amp; TN SDRF
+                Live Agentic UAV + EO/SAR Assessment for TNSDMA, NDRF &amp; TN
+                SDRF
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Live Open-Meteo Weather Badge */}
             <div
               className="flex items-center gap-2 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-200"
               aria-live="polite"
             >
-              <CloudRain className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              <CloudRain
+                className="h-3.5 w-3.5 text-sky-300"
+                aria-hidden="true"
+              />
               {weatherLoading ? (
                 <span>Fetching live TN weather...</span>
               ) : weather ? (
                 <span>
                   {telemetry.district}: {weather.conditionLabel} &bull;{" "}
-                  {weather.temperatureC}&deg;C &bull; Rain {weather.rainMm}mm &bull;{" "}
+                  {weather.temperatureC}&deg;C &bull; Rain {weather.rainMm}mm
+                  &bull;{" "}
                   <Wind className="inline h-3 w-3" aria-hidden="true" />{" "}
                   {weather.windSpeedKmh} km/h
                 </span>
@@ -331,13 +327,13 @@ export function DisasterDashboard() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* 3-Step Everyday-Usable Intake Panel */}
+          {/* 3-Step Live Intake Panel */}
           <section
             aria-labelledby="intake-heading"
             className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-4"
           >
             <h2 id="intake-heading" className="text-base font-bold text-white">
-              Mission Setup (3 Steps)
+              Live Mission Setup
             </h2>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-5">
@@ -427,36 +423,8 @@ export function DisasterDashboard() {
               {/* STEP 2 */}
               <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
                 <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                  Step 2: Upload Drone / Satellite Photo
+                  Step 2: Upload UAV / Drone / Satellite Photo or Video
                 </p>
-
-                <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
-                  <img
-                    src={effectivePreviewUrl}
-                    alt={
-                      primaryMedia
-                        ? "Uploaded disaster aerial frame"
-                        : activePreset.sampleCaption
-                    }
-                    className="h-32 w-full object-cover"
-                  />
-                  <div className="flex items-center justify-between bg-slate-900/90 px-2.5 py-1.5 text-[11px] text-slate-300">
-                    <span>
-                      {primaryMedia
-                        ? `Custom: ${primaryMedia.file.name}`
-                        : `Sample: ${activePreset.sampleCaption}`}
-                    </span>
-                    {primaryMedia && (
-                      <button
-                        type="button"
-                        onClick={() => setPrimaryMedia(null)}
-                        className="font-semibold text-sky-400 hover:underline"
-                      >
-                        Reset to sample
-                      </button>
-                    )}
-                  </div>
-                </div>
 
                 <div
                   onDragOver={(e) => e.preventDefault()}
@@ -467,21 +435,22 @@ export function DisasterDashboard() {
                       "primary"
                     );
                   }}
-                  className="rounded-lg border border-dashed border-slate-600 bg-slate-950/80 p-3 text-center"
+                  className="rounded-lg border border-dashed border-slate-600 bg-slate-950/80 p-4 text-center"
                 >
                   <label
                     htmlFor="primary-media-upload"
-                    className="flex cursor-pointer flex-col items-center gap-1"
+                    className="flex cursor-pointer flex-col items-center gap-1.5"
                   >
                     <UploadCloud
-                      className="h-5 w-5 text-sky-400"
+                      className="h-6 w-6 text-sky-400"
                       aria-hidden="true"
                     />
                     <span className="text-xs font-semibold text-white">
-                      Upload custom photo / video
+                      Upload UAV / Drone / Satellite Photo or Video
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      Auto-compressed &le;1024px JPEG (0.8 quality)
+                      JPEG, PNG, WebP, MP4, WebM &bull; Auto-compressed
+                      &le;1024px JPEG
                     </span>
                   </label>
                   <input
@@ -495,12 +464,48 @@ export function DisasterDashboard() {
                   />
                 </div>
 
+                {primaryMedia && (
+                  <div className="overflow-hidden rounded-lg border border-emerald-500/40 bg-slate-950">
+                    {primaryMedia.isVideo && primaryMedia.videoUrl ? (
+                      <video
+                        src={primaryMedia.videoUrl}
+                        muted
+                        playsInline
+                        controls
+                        className="h-32 w-full object-cover"
+                      />
+                    ) : (
+                      <img
+                        src={primaryMedia.previewUrl}
+                        alt="Uploaded disaster aerial preview"
+                        className="h-32 w-full object-cover"
+                      />
+                    )}
+                    <div className="flex items-center justify-between bg-slate-900/90 px-2.5 py-1.5 text-[11px] text-emerald-300">
+                      <span className="truncate">
+                        {primaryMedia.originalName} (
+                        {formatBytes(primaryMedia.compressedBytes)})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrimaryMedia(null);
+                          setAssessment(null);
+                        }}
+                        className="ml-2 shrink-0 font-semibold text-slate-300 hover:text-white"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label
                     htmlFor="before-media-upload"
                     className="block text-[11px] font-medium text-slate-300"
                   >
-                    Optional Pre-Disaster Comparison Photo
+                    Optional Pre-Disaster Comparison Image (Before vs. After)
                   </label>
                   <input
                     id="before-media-upload"
@@ -513,7 +518,8 @@ export function DisasterDashboard() {
                   />
                   {beforeMedia && (
                     <p className="mt-1 text-[11px] text-emerald-300">
-                      Baseline ready: {formatBytes(beforeMedia.compressedBytes)}
+                      Pre-disaster baseline ready:{" "}
+                      {formatBytes(beforeMedia.compressedBytes)}
                     </p>
                   )}
                 </div>
@@ -714,10 +720,10 @@ export function DisasterDashboard() {
                       className="h-4 w-4 animate-spin"
                       aria-hidden="true"
                     />
-                    Analyzing Disaster &amp; Planning Rescue...
+                    Running Live Multi-Agent Assessment...
                   </>
                 ) : (
-                  "Step 3: Analyze Disaster & Plan Rescue"
+                  "Run Live Multi-Agent Assessment"
                 )}
               </button>
             </form>
@@ -789,25 +795,23 @@ export function DisasterDashboard() {
 
             {!assessment ? (
               activeTab !== "map" && (
-                <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950/60">
-                  <img
-                    src={effectivePreviewUrl}
-                    alt={activePreset.sampleCaption}
-                    className="max-h-[360px] w-full object-cover"
+                <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-8 text-center">
+                  <UploadCloud
+                    className="mb-3 h-10 w-10 text-sky-400"
+                    aria-hidden="true"
                   />
-                  <div className="p-5 text-center">
-                    <h3 className="text-base font-semibold text-white">
-                      Aerial Frame Ready: {activePreset.label}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-300">
-                      Click{" "}
-                      <strong className="text-sky-300">
-                        Step 3: Analyze Disaster &amp; Plan Rescue
-                      </strong>{" "}
-                      to detect objects, georeference coordinates (&le;10m
-                      target), and generate NDRF/TNSDMA dispatch plans.
-                    </p>
-                  </div>
+                  <h3 className="text-base font-semibold text-white">
+                    Upload Media to Begin Live Assessment
+                  </h3>
+                  <p className="mt-2 max-w-md text-sm text-slate-300">
+                    No synthetic detections are pre-loaded. Upload a real UAV,
+                    drone, or satellite photo or video on the left and click{" "}
+                    <strong className="text-sky-300">
+                      Run Live Multi-Agent Assessment
+                    </strong>{" "}
+                    to execute live Gemini 5-agent analysis and &le;10m
+                    georeferencing.
+                  </p>
                 </div>
               )
             ) : (
@@ -821,10 +825,10 @@ export function DisasterDashboard() {
                   {activeTab === "vision" && (
                     <VisionOverlay
                       assessment={assessment}
-                      primaryPreviewUrl={effectivePreviewUrl}
-                      isVideo={Boolean(
-                        primaryMedia?.file.type.startsWith("video/")
-                      )}
+                      primaryPreviewUrl={primaryMedia?.previewUrl ?? null}
+                      videoUrl={primaryMedia?.videoUrl ?? null}
+                      isVideo={Boolean(primaryMedia?.isVideo)}
+                      beforePreviewUrl={beforeMedia?.previewUrl ?? null}
                     />
                   )}
                 </div>

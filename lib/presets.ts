@@ -4,8 +4,6 @@ export interface RegionPresetOption {
   id: RegionId;
   label: string;
   description: string;
-  sampleImageUrl: string;
-  sampleCaption: string;
   telemetry: Omit<TelemetryInput, "timestamp">;
 }
 
@@ -13,9 +11,7 @@ export const REGION_PRESETS: RegionPresetOption[] = [
   {
     id: "chennai_adyar_flood",
     label: "Chennai Adyar Flood Basin",
-    description: "Kuthambakkam / Adyar – Kotturpuram urban inundation",
-    sampleImageUrl: "/samples/chennai-adyar-flood.png",
-    sampleCaption: "Adyar / Kotturpuram UAV Flood Frame",
+    description: "Adyar – Kotturpuram urban flood basin",
     telemetry: {
       regionId: "chennai_adyar_flood",
       district: "Chennai",
@@ -37,8 +33,6 @@ export const REGION_PRESETS: RegionPresetOption[] = [
     id: "cuddalore_cyclone_surge",
     label: "Cuddalore Cyclone Surge",
     description: "Uppanar River & Silver Beach coastal storm-surge sector",
-    sampleImageUrl: "/samples/cuddalore-cyclone-surge.png",
-    sampleCaption: "Silver Beach / Cuddalore UAV Cyclone Frame",
     telemetry: {
       regionId: "cuddalore_cyclone_surge",
       district: "Cuddalore",
@@ -60,8 +54,6 @@ export const REGION_PRESETS: RegionPresetOption[] = [
     id: "nagapattinam_delta_inundation",
     label: "Nagapattinam Delta Lowland",
     description: "Cauvery Delta coastal & Velankanni – ECR lowland basin",
-    sampleImageUrl: "/samples/nagapattinam-delta-flood.png",
-    sampleCaption: "Nagapattinam Delta UAV Inundation Frame",
     telemetry: {
       regionId: "nagapattinam_delta_inundation",
       district: "Nagapattinam",
@@ -83,8 +75,6 @@ export const REGION_PRESETS: RegionPresetOption[] = [
     id: "custom_tn_site",
     label: "Custom TN Site",
     description: "Click the Tamil Nadu map or enter district coordinates",
-    sampleImageUrl: "/samples/chennai-adyar-flood.png",
-    sampleCaption: "Tamil Nadu Reference Aerial Frame",
     telemetry: {
       regionId: "custom_tn_site",
       district: "Tiruvallur",
