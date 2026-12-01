@@ -1,9 +1,9 @@
 {
   "components\\TacticalMap.tsx -> @/components/LeafletTacticalMap": {
-    "id": 9986,
+    "id": 7573,
     "files": [
       "static/chunks/d0deef33.cac6acee3fffe7af.js",
-      "static/chunks/986.745008e534b847b1.js"
+      "static/chunks/573.5b8fd93478c2e144.js"
     ]
   },
   "node_modules\\next\\dist\\client\\index.js -> ../pages/_app": {

@@ -1,5 +1,5 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
-  "/page": "app/page.js",
-  "/api/assess/route": "app/api/assess/route.js"
+  "/api/assess/route": "app/api/assess/route.js",
+  "/page": "app/page.js"
 }

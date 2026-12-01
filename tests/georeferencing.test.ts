@@ -119,7 +119,12 @@ describe("georeferencing", () => {
       CHENNAI_TELEMETRY
     );
 
-    const geoJson = buildGeoJson(georef.objects, "TN-CHE-001", "Chennai");
+    const geoJson = buildGeoJson(
+      georef.objects,
+      "TN-CHE-001",
+      "Chennai",
+      CHENNAI_TELEMETRY.timestamp
+    );
     expect(geoJson.type).toBe("FeatureCollection");
     expect(geoJson.features).toHaveLength(1);
     expect(geoJson.features[0].geometry.type).toBe("Point");
@@ -129,13 +134,17 @@ describe("georeferencing", () => {
     ]);
     expect(geoJson.features[0].properties.missionId).toBe("TN-CHE-001");
     expect(geoJson.features[0].properties.district).toBe("Chennai");
+    expect(geoJson.features[0].properties.timestamp).toBe(
+      CHENNAI_TELEMETRY.timestamp
+    );
 
-    const csv = buildCsv(georef.objects);
+    const csv = buildCsv(georef.objects, CHENNAI_TELEMETRY.timestamp);
     const lines = csv.split("\n");
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(
-      "id,objectClass,damageLevel,confidence,estimatedLat,estimatedLng,positionalErrorMeters,bboxXMin,bboxYMin,bboxXMax,bboxYMax"
+      "id,objectClass,damageLevel,confidence,estimatedLat,estimatedLng,positionalErrorMeters,bboxXMin,bboxYMin,bboxXMax,bboxYMax,timestamp"
     );
     expect(lines[1]).toContain("det-a,building,moderate,0.91");
+    expect(lines[1]).toContain(CHENNAI_TELEMETRY.timestamp);
   });
 });

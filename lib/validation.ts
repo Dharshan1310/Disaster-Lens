@@ -5,6 +5,7 @@ import type {
   TelemetryInput,
 } from "../types/disaster";
 
+/** Allowed image and video MIME types for disaster media uploads. */
 export const ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -13,7 +14,23 @@ export const ALLOWED_MIME_TYPES = [
   "video/webm",
 ] as const;
 
-export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+/** Maximum permitted upload size in bytes (8 MB). */
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+const DEFAULT_STRING_MAX_LEN = 120;
+const MAX_SAFE_ERROR_LEN = 180;
+const LAT_MIN = -90;
+const LAT_MAX = 90;
+const LNG_MIN = -180;
+const LNG_MAX = 180;
+const ALTITUDE_MIN_M = 5;
+const ALTITUDE_MAX_M = 5000;
+const PITCH_ROLL_LIMIT_DEG = 180;
+const YAW_LIMIT_DEG = 360;
+const FOCAL_MIN_MM = 1;
+const FOCAL_MAX_MM = 300;
+const SENSOR_MIN_MM = 1;
+const SENSOR_MAX_MM = 100;
 
 const VALID_REGION_IDS: ReadonlySet<RegionId> = new Set([
   "chennai_adyar_flood",
@@ -35,11 +52,19 @@ const VALID_SATELLITE_SOURCES: ReadonlySet<SatelliteSource> = new Set([
   "Sentinel-2 Optical",
 ]);
 
+/** Discriminated validation outcome. */
 export type ValidationResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-export function sanitizeString(input: unknown, maxLength = 120): string {
+/**
+ * Strips control characters and HTML tags, collapses whitespace, and truncates
+ * user-supplied strings to a safe maximum length.
+ */
+export function sanitizeString(
+  input: unknown,
+  maxLength = DEFAULT_STRING_MAX_LEN
+): string {
   if (typeof input !== "string") {
     return "";
   }
@@ -68,6 +93,10 @@ function inRange(value: number, min: number, max: number): boolean {
   return value >= min && value <= max;
 }
 
+/**
+ * Validates UAV GNSS coordinates, gimbal attitude, camera intrinsics, and
+ * Tamil Nadu mission metadata against physical and security bounds.
+ */
 export function validateTelemetry(
   raw: unknown
 ): ValidationResult<TelemetryInput> {
@@ -100,21 +129,24 @@ export function validateTelemetry(
     return { ok: false, error: "District name is required." };
   }
 
-  const timestampRaw = sanitizeString(record.timestamp, 64);
-  const timestamp = timestampRaw || new Date().toISOString();
+  const timestamp =
+    sanitizeString(record.timestamp, 64) || new Date().toISOString();
 
   const droneLat = parseFiniteNumber(record.droneLat);
-  if (droneLat === null || !inRange(droneLat, -90, 90)) {
+  if (droneLat === null || !inRange(droneLat, LAT_MIN, LAT_MAX)) {
     return { ok: false, error: "droneLat must be between -90 and 90." };
   }
 
   const droneLng = parseFiniteNumber(record.droneLng);
-  if (droneLng === null || !inRange(droneLng, -180, 180)) {
+  if (droneLng === null || !inRange(droneLng, LNG_MIN, LNG_MAX)) {
     return { ok: false, error: "droneLng must be between -180 and 180." };
   }
 
   const altitudeMeters = parseFiniteNumber(record.altitudeMeters);
-  if (altitudeMeters === null || !inRange(altitudeMeters, 5, 5000)) {
+  if (
+    altitudeMeters === null ||
+    !inRange(altitudeMeters, ALTITUDE_MIN_M, ALTITUDE_MAX_M)
+  ) {
     return {
       ok: false,
       error: "altitudeMeters must be between 5 and 5000 meters.",
@@ -122,27 +154,39 @@ export function validateTelemetry(
   }
 
   const pitchDeg = parseFiniteNumber(record.pitchDeg);
-  if (pitchDeg === null || !inRange(pitchDeg, -180, 180)) {
+  if (
+    pitchDeg === null ||
+    !inRange(pitchDeg, -PITCH_ROLL_LIMIT_DEG, PITCH_ROLL_LIMIT_DEG)
+  ) {
     return { ok: false, error: "pitchDeg must be between -180 and 180." };
   }
 
   const yawDeg = parseFiniteNumber(record.yawDeg);
-  if (yawDeg === null || !inRange(yawDeg, -360, 360)) {
+  if (yawDeg === null || !inRange(yawDeg, -YAW_LIMIT_DEG, YAW_LIMIT_DEG)) {
     return { ok: false, error: "yawDeg must be between -360 and 360." };
   }
 
   const rollDeg = parseFiniteNumber(record.rollDeg);
-  if (rollDeg === null || !inRange(rollDeg, -180, 180)) {
+  if (
+    rollDeg === null ||
+    !inRange(rollDeg, -PITCH_ROLL_LIMIT_DEG, PITCH_ROLL_LIMIT_DEG)
+  ) {
     return { ok: false, error: "rollDeg must be between -180 and 180." };
   }
 
   const focalLengthMm = parseFiniteNumber(record.focalLengthMm);
-  if (focalLengthMm === null || !inRange(focalLengthMm, 1, 300)) {
+  if (
+    focalLengthMm === null ||
+    !inRange(focalLengthMm, FOCAL_MIN_MM, FOCAL_MAX_MM)
+  ) {
     return { ok: false, error: "focalLengthMm must be between 1 and 300 mm." };
   }
 
   const sensorWidthMm = parseFiniteNumber(record.sensorWidthMm);
-  if (sensorWidthMm === null || !inRange(sensorWidthMm, 1, 100)) {
+  if (
+    sensorWidthMm === null ||
+    !inRange(sensorWidthMm, SENSOR_MIN_MM, SENSOR_MAX_MM)
+  ) {
     return { ok: false, error: "sensorWidthMm must be between 1 and 100 mm." };
   }
 
@@ -178,6 +222,9 @@ export function validateTelemetry(
   };
 }
 
+/**
+ * Validates uploaded media MIME type and file size against the 8 MB limit.
+ */
 export function validateUploadFile(file: {
   type?: string;
   size?: number;
@@ -208,7 +255,7 @@ export function validateUploadFile(file: {
     };
   }
 
-  const fileName = sanitizeString(file.name, 120) || "upload";
+  const fileName = sanitizeString(file.name, DEFAULT_STRING_MAX_LEN) || "upload";
 
   return {
     ok: true,
@@ -220,6 +267,10 @@ export function validateUploadFile(file: {
   };
 }
 
+/**
+ * Returns a sanitized client-safe error message without leaking stack traces,
+ * file paths, or environment variable secrets.
+ */
 export function safeErrorMessage(
   err: unknown,
   fallback = "Unable to process disaster assessment request."
@@ -229,7 +280,6 @@ export function safeErrorMessage(
   }
 
   const msg = err.message ?? "";
-  // Never expose stack traces, file paths, or API keys/env names
   if (
     msg.includes("GEMINI_API_KEY") ||
     msg.includes("AIza") ||
@@ -237,10 +287,10 @@ export function safeErrorMessage(
     msg.includes("\\") ||
     msg.includes("/") ||
     msg.includes("\n") ||
-    msg.length > 180
+    msg.length > MAX_SAFE_ERROR_LEN
   ) {
     return fallback;
   }
 
-  return sanitizeString(msg, 180) || fallback;
+  return sanitizeString(msg, MAX_SAFE_ERROR_LEN) || fallback;
 }

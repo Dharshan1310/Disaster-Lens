@@ -1,30 +1,6 @@
 {
   "version": 4,
   "routes": {
-    "/": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/",
-      "dataRoute": "/index.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/_not-found": {
       "initialStatus": 404,
       "experimentalBypassFor": [
@@ -49,13 +25,37 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
+    },
+    "/": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/",
+      "dataRoute": "/index.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "9da2ee91c2a6ba976e31ffa51ae2e0ca",
-    "previewModeSigningKey": "9045a1f7cba5892cc01d59e6db2c573b65ca1f2a7980db536d3199abbc5eb38b",
-    "previewModeEncryptionKey": "ba46000c60d391e61c34b02d601cdf4c516143d1166ad3ba7b9a355ed9e4a1f3"
+    "previewModeId": "4ae441fb94df30f4246a76d281e0df2d",
+    "previewModeSigningKey": "1ea3497577631ac41b3f91b9c4a9cee0fc732e6a720c8aa80c4036924780d768",
+    "previewModeEncryptionKey": "0927771f2535e2f54af7a5d4c35f7280aa328162f723140c9c7d1c576874592d"
   }
 }
